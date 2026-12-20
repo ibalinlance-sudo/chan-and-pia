@@ -367,3 +367,25 @@
   .db-seat-actions { justify-content: center; }
   .db-seat-actions .db-btn { flex: 1; min-height: 44px; }
 }
+
+/* RSVP add / edit */
+.db-rsvp-edit { margin: 0 0 14px; }
+.db-rsvp-edit .db-seg { align-self: flex-start; }
+.db-rsvp-edit .db-seg button { padding: 9px 16px; }
+.db-rsvp-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.db-pax { display: inline-flex; align-items: stretch; align-self: flex-start; border: 1px solid var(--db-line); border-radius: 8px; overflow: hidden; background: #fdfcf9; }
+.db-pax button { width: 40px; border: 0; background: none; font-size: 18px; color: var(--db-brand); cursor: pointer; }
+.db-pax button:disabled { opacity: .3; cursor: default; }
+.db-field .db-pax input { width: 56px; border: 0; border-radius: 0; text-align: center; background: #fff; box-shadow: none; -moz-appearance: textfield; }
+.db-pax input::-webkit-inner-spin-button, .db-pax input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.db-td-actions { white-space: nowrap; }
+.db-td-actions .db-btn { padding: 6px 10px; font-size: 12px; min-height: 0; }
+.db-td-actions .db-danger:hover:not(:disabled) { color: var(--db-err); border-color: var(--db-err); }
+@media (max-width: 640px) {
+  .db-td-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+  .db-td-actions .db-btn { flex: 1; min-height: 40px; }
+  .db-rsvp-edit-actions .db-btn { flex: 1; }
+  .db-pax button { width: 48px; }
+}
+.db-rsvp-edit-note { margin: -4px 0 12px; }
+.db-table td small.db-inline-hint { display: inline; }

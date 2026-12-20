@@ -74,7 +74,7 @@ export const defaultWedding = {
         ladies: "Long gown or Filipiniana in muted champagne",
         colors: ["#C5AA83", "#F5F0E8"],
         gentlemenImage: "",
-        ladiesImage: "/details/ninang-gowns.webp",
+        ladiesImage: "/images/dresscode/ninang-gowns.webp",
       },
       {
         title: "Entourage",

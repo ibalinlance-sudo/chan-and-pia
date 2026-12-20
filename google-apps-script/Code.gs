@@ -71,7 +71,11 @@ function doPost(e) {
   switch (d.action) {
     case 'saveContent': return json(writeContent(d.content));
     case 'upload':      return json(upload(d));
-    case 'rsvps':       return json({ ok: true, rows: readRsvps() });
+    case 'rsvps':       return json({ ok: true, rows: readRsvps(), guests: readGuests() });
+    case 'editRsvp':    return json(editRsvp(d));
+    case 'deleteRsvp':  return json(deleteRsvp(d));
+    case 'saveGuest':   return json(saveGuest(d));
+    case 'deleteGuest': return json(deleteGuest(d));
     case 'saveInvites': return json(writeInvites(d.invites, d.loaded));
     default:            return json({ ok: false, error: 'Unknown action' });
   }
@@ -221,6 +225,53 @@ function readRsvps() {
   }).filter(function (x) { return x.name || x.message; });
 }
 
+/* ───────── RSVP edits from the dashboard ─────────
+ * A row is named by its number plus what the dashboard last saw in it (name + submitted at),
+ * so an edit or removal never lands on someone else if rows moved in the sheet meanwhile.
+ */
+function rsvpRowCheck(t, d) {
+  var row = Math.floor(Number(d.row));
+  if (!(row >= 2 && row <= t.sh.getLastRow())) return 0;
+  var r = t.sh.getRange(row, 1, 1, t.width).getValues()[0], was = d.was || {};
+  var same = String(r[t.col.name - 1]).trim() === String(was.name || '').trim()
+    && asIso(r[t.col.submittedAt - 1]) === String(was.submittedAt || '');
+  return same ? row : 0;
+}
+
+/** Add a reply (no row) or change one: name, yes/no, pax, companions, message. */
+function editRsvp(d) {
+  var name = String(d.name || '').trim().slice(0, 120);
+  if (!name || (d.attending !== 'yes' && d.attending !== 'no')) return { ok: false, error: 'A name and a reply are required.' };
+  var o = { name: name, attending: d.attending,
+    guests: d.attending === 'yes' ? Math.max(1, Math.min(20, Math.floor(Number(d.guests)) || 1)) : 0,
+    companions: String(d.companions || ''), message: String(d.message || '') };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var t = rsvpSheet();
+    if (!d.row) { rsvpAppend(o); return { ok: true }; }
+    var row = rsvpRowCheck(t, d), c = t.col;
+    if (!row) return { ok: false, error: 'This reply was changed in the sheet. Refresh and try again.' };
+    t.sh.getRange(row, c.name).setValue(safeCell(o.name));
+    t.sh.getRange(row, c.attending).setValue(o.attending);
+    t.sh.getRange(row, c.guests).setValue(o.guests);
+    t.sh.getRange(row, c.companions).setValue(safeCell(o.companions));
+    t.sh.getRange(row, c.message).setValue(safeCell(o.message));
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+function deleteRsvp(d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var t = rsvpSheet(), row = rsvpRowCheck(t, d);
+    if (!row) return { ok: false, error: 'This reply was changed in the sheet. Refresh and try again.' };
+    t.sh.deleteRow(row);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
 /* ───────── RSVP guest list ─────────
  * The "Guests" tab lists everyone who may RSVP and how many seats each one is allotted
  * (Seats = the guest plus the people they may bring; blank counts as 1). Guests find their name
@@ -262,6 +313,57 @@ function readGuests() {
       var seats = col.seats === undefined ? 1 : Math.floor(Number(r[col.seats]));
       return { name: String(r[col.name]).trim(), seats: seats > 0 ? Math.min(seats, 20) : 1 };
     });
+}
+
+/** Dashboard: add a guest (d.was empty) or change one (d.was = the name being edited): name + seats. */
+function saveGuest(d) {
+  var name = String(d.name || '').trim().slice(0, 120), seats = Math.max(1, Math.min(20, Math.floor(Number(d.seats)) || 1));
+  if (!name) return { ok: false, error: 'A name is required.' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var g = guestCols(), row = guestRow(g, d.was || name);
+    if (d.was && !row) return { ok: false, error: 'This guest was changed in the sheet. Refresh and try again.' };
+    if ((!d.was && row) || (d.was && slugify(d.was) !== slugify(name) && guestRow(g, name))) return { ok: false, error: name + ' is already on the guest list.' };
+    if (!row) row = g.sh.getLastRow() + 1;
+    g.sh.getRange(row, g.name).setValue(safeCell(name));
+    g.sh.getRange(row, g.seats).setValue(seats);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+function deleteGuest(d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var g = guestCols(), row = guestRow(g, d.name);
+    if (!row) return { ok: false, error: 'This guest was changed in the sheet. Refresh and try again.' };
+    g.sh.deleteRow(row);
+    return { ok: true };
+  } finally { lock.releaseLock(); }
+}
+
+/** The Guests tab and the column numbers of Name and Seats (added to the header row if missing). */
+function guestCols() {
+  var sh = guestsSheet(), width = Math.max(sh.getLastColumn(), 1);
+  var head = sh.getRange(1, 1, 1, width).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var g = { sh: sh };
+  ['name', 'seats'].forEach(function (k) {
+    for (var i = 0; i < head.length; i++) if (GUEST_COLS[k].indexOf(head[i]) !== -1) { g[k] = i + 1; return; }
+    var at = head.length === 1 && !head[0] ? 1 : head.length + 1;
+    sh.getRange(1, at).setValue(k === 'name' ? 'Name' : 'Seats').setFontWeight('bold');
+    head[at - 1] = k;
+    g[k] = at;
+  });
+  return g;
+}
+
+function guestRow(g, name) {
+  var slug = slugify(name), last = g.sh.getLastRow();
+  if (!slug || last < 2) return 0;
+  var names = g.sh.getRange(2, g.name, last - 1, 1).getValues();
+  for (var i = 0; i < names.length; i++) if (slugify(names[i][0]) === slug) return i + 2;
+  return 0;
 }
 
 /* ───────── personal invites ─────────
