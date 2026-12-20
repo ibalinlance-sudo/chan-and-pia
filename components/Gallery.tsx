@@ -4,6 +4,14 @@ import { useWedding } from "./WeddingProvider";
 import { IconCopy } from "./Icons";
 import { useToast, copyText } from "./useToast";
 
+// Bold every occurrence of the couple's names (case-insensitive) inside the hashtag.
+function boldNames(text: string, names: string[]) {
+  const words = names.map((n) => n.trim()).filter(Boolean).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return text;
+  const re = new RegExp(`(${words.join("|")})`, "gi");
+  return text.split(re).map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+
 export default function Gallery() {
   const [idx, setIdx] = useState<number | null>(null);
   const wedding = useWedding();
@@ -34,7 +42,7 @@ export default function Gallery() {
         {wedding.hashtag && (
           <div className="gal-tag reveal">
             <p className="gal-tag-hint">Share your photos with our hashtag</p>
-            <p className="gal-tag-name">{wedding.hashtag}</p>
+            <p className="gal-tag-name">{boldNames(wedding.hashtag, [wedding.groom, wedding.bride])}</p>
             <button className="btn btn-outline btn-sm" onClick={async () => (await copyText(wedding.hashtag)) && toast.show("Hashtag copied")}>
               <IconCopy /> Copy hashtag
             </button>

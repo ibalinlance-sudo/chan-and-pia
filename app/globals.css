@@ -822,9 +822,11 @@ h1, h2, h3, h4, p { margin: 0; }
 .gal-tag { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: -8px auto clamp(28px, 5vw, 44px); text-align: center; }
 .gal-tag-hint { font-family: var(--font-display); font-style: italic; font-size: .95rem; letter-spacing: .04em; color: var(--ink-soft); }
 .gal-tag-name {
-  font-family: var(--font-script); font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1.2; color: var(--brown);
-  padding: 0 .3em; word-break: break-word;
+  font-family: var(--font-display); font-style: normal; font-weight: 400;
+  font-size: clamp(1.4rem, 6vw, 2.4rem); line-height: 1.3; letter-spacing: .02em; color: var(--brown);
+  padding: 0 .3em; overflow-wrap: anywhere;
 }
+.gal-tag-name strong { font-weight: 800; }
 .gal-tag .btn { margin-top: 4px; }
 .gallery-grid { columns: 2; column-gap: 12px; }
 @media (min-width: 760px) { .gallery-grid { columns: 3; column-gap: 16px; } }
