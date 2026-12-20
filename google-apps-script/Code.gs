@@ -21,6 +21,7 @@ var CONTENT_SHEET = 'Content';
 var HISTORY_SHEET = 'History';
 var RSVP_SHEET = 'RSVP';
 var INVITES_SHEET = 'Invites';
+var GUESTS_SHEET = 'Guests'; // the RSVP guest list: Name + Seats allotted
 var INVITE_HEAD = ['Name', 'Nickname', 'Role', 'Status', 'Responded At'];
 var STATUSES = ['Pending', 'Approved', 'Declined'];
 var CHUNK = 40000;        // a cell holds max 50,000 characters
@@ -29,9 +30,10 @@ var HISTORY_KEEP = 30;    // previous versions kept for recovery
 function setup() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   invitesSheet(); // creates the Invites tab with its header and Status dropdown
+  guestsSheet();  // creates the Guests tab (Name, Seats) used by the RSVP name search
   [CONTENT_SHEET, HISTORY_SHEET, RSVP_SHEET].forEach(function (n) { if (!ss.getSheetByName(n)) ss.insertSheet(n); });
   var rsvp = ss.getSheetByName(RSVP_SHEET);
-  if (rsvp.getLastRow() === 0) rsvp.appendRow(['Submitted At', 'Name', 'Attending', 'Guests', 'Message', 'Personal Link']);
+  if (rsvp.getLastRow() === 0) rsvp.appendRow(['Submitted At', 'Name', 'Attending', 'Guests', 'Companions', 'Message', 'Personal Link']);
   var hist = ss.getSheetByName(HISTORY_SHEET);
   if (hist.getLastRow() === 0) hist.appendRow(['Saved At', 'Content JSON (first ' + CHUNK + ' chars)']);
 
@@ -53,6 +55,7 @@ function doGet(e) {
   var action = (e && e.parameter && e.parameter.action) || 'content';
   if (action === 'content') return json({ ok: true, content: readContent(), invites: readInvites() });
   if (action === 'invites') return json({ ok: true, invites: readInvites() });
+  if (action === 'guests') return json({ ok: true, guests: readGuests() });
   return json({ ok: false, error: 'Unknown action' });
 }
 
@@ -134,8 +137,11 @@ function upload(d) {
 function saveRsvp(d) {
   var name = String(d.name || '').slice(0, 120);
   if (!name || (d.attending !== 'yes' && d.attending !== 'no')) return { ok: false, error: 'Invalid RSVP' };
+  var companions = Array.isArray(d.companions)
+    ? d.companions.map(function (c) { return String(c || '').trim().slice(0, 120); }).filter(String).slice(0, 20) : [];
   rsvpAppend({ submittedAt: d.submittedAt || new Date().toISOString(), name: name, attending: d.attending,
-    guests: Number(d.guests) || 0, message: String(d.message || '').slice(0, 1000), link: d.guestLink });
+    guests: Number(d.guests) || 0, companions: companions.join(', '),
+    message: String(d.message || '').slice(0, 1000), link: d.guestLink });
   return { ok: true };
 }
 
@@ -148,10 +154,11 @@ var RSVP_COLS = {
   name: ['name', 'full name', 'guest'],
   attending: ['attending', 'reply', 'response', 'rsvp'],
   guests: ['guests', 'pax', 'seats', 'number of guests'],
+  companions: ['companions', 'companion', 'with', 'plus ones', 'guest names'],
   message: ['message', 'wish', 'wishes', 'note'],
   link: ['personal link', 'link', 'invite']
 };
-var RSVP_TITLES = { submittedAt: 'Submitted At', name: 'Name', attending: 'Attending', guests: 'Guests', message: 'Message', link: 'Personal Link' };
+var RSVP_TITLES = { submittedAt: 'Submitted At', name: 'Name', attending: 'Attending', guests: 'Guests', companions: 'Companions', message: 'Message', link: 'Personal Link' };
 
 /** The RSVP sheet and the column number of each field (missing columns are added to the header row). */
 function rsvpSheet() {
@@ -182,6 +189,7 @@ function rsvpAppend(o) {
   row[t.col.name - 1] = safeCell(o.name);
   row[t.col.attending - 1] = o.attending;
   row[t.col.guests - 1] = Number(o.guests) || 0;
+  row[t.col.companions - 1] = safeCell(o.companions || '');
   row[t.col.message - 1] = safeCell(o.message || '');
   row[t.col.link - 1] = safeCell(o.link || '');
   t.sh.appendRow(row);
@@ -206,10 +214,54 @@ function readRsvps() {
       name: String(r[c.name - 1]).trim(),
       attending: attending,
       guests: attending === 'yes' ? (guests > 0 ? guests : 1) : (guests > 0 ? guests : 0),
+      companions: String(r[c.companions - 1]).trim(),
       message: String(r[c.message - 1]).trim(),
       guestLink: String(r[c.link - 1]).trim()
     };
   }).filter(function (x) { return x.name || x.message; });
+}
+
+/* ───────── RSVP guest list ─────────
+ * The "Guests" tab lists everyone who may RSVP and how many seats each one is allotted
+ * (Seats = the guest plus the people they may bring; blank counts as 1). Guests find their name
+ * in the RSVP form, then name who is coming with them. Columns are read by header name,
+ * so you can add your own (Table, Side, Notes…).
+ */
+var GUEST_COLS = {
+  name: ['name', 'full name', 'guest', 'guest name'],
+  seats: ['seats', 'allotted seats', 'seats allotted', 'allotted', 'pax', 'number of seats']
+};
+
+function guestsSheet() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(GUESTS_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(GUESTS_SHEET);
+    sh.appendRow(['Name', 'Seats']);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  }
+  return sh;
+}
+
+/** null when there is no Guests tab (or it has no Name column), so the site falls back to a free-text RSVP. */
+function readGuests() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(GUESTS_SHEET);
+  if (!sh || sh.getLastRow() < 1) return null;
+  var width = Math.max(sh.getLastColumn(), 1);
+  var head = sh.getRange(1, 1, 1, width).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var col = {};
+  Object.keys(GUEST_COLS).forEach(function (k) {
+    for (var i = 0; i < head.length; i++) if (GUEST_COLS[k].indexOf(head[i]) !== -1) { col[k] = i; return; }
+  });
+  if (col.name === undefined) return null;
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, width).getValues()
+    .filter(function (r) { return String(r[col.name]).trim(); })
+    .map(function (r) {
+      var seats = col.seats === undefined ? 1 : Math.floor(Number(r[col.seats]));
+      return { name: String(r[col.name]).trim(), seats: seats > 0 ? Math.min(seats, 20) : 1 };
+    });
 }
 
 /* ───────── personal invites ─────────

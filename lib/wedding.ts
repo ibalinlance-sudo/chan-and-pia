@@ -73,18 +73,24 @@ export const defaultWedding = {
         gentlemen: "Barong Tagalog with black slacks",
         ladies: "Long gown or Filipiniana in muted champagne",
         colors: ["#C5AA83", "#F5F0E8"],
+        gentlemenImage: "",
+        ladiesImage: "/details/ninang-gowns.webp",
       },
       {
         title: "Entourage",
         gentlemen: "Black suit with burgundy accent",
         ladies: "Floor-length dress in dark burgundy",
         colors: ["#511D29", "#181818"],
+        gentlemenImage: "",
+        ladiesImage: "",
       },
       {
         title: "Guests",
         gentlemen: "Long sleeves or suit in soft black, burgundy or champagne",
         ladies: "Semi-formal dress in burgundy, champagne or soft black",
         colors: ["#511D29", "#181818", "#C5AA83"],
+        gentlemenImage: "",
+        ladiesImage: "",
         note: "Kindly avoid wearing white and bright colors.",
       },
     ],
@@ -164,10 +170,11 @@ export const defaultWedding = {
   gifts: {
     intro:
       "Should you wish to bless us further, a monetary gift in cash or through fund transfer would be sincerely appreciated as we begin this new chapter together.",
-    // TODO: replace with the couple's real accounts and QR images
+    // bank "Category - Name" shows as a small category above the name (e.g. "E-Wallet - GCash")
     accounts: [
-      { bank: "Bank", accountName: "Pia Klariz Padilla", accountNumber: "To follow", qr: "" },
-      { bank: "GCash", accountName: "Christian Ortua", accountNumber: "To follow", qr: "" },
+      { bank: "Bank - Security Bank", accountName: "", accountNumber: "To follow", qr: "/qr/security-bank.png" },
+      { bank: "E-Wallet - Maribank", accountName: "", accountNumber: "To follow", qr: "/qr/maribank.jpg" },
+      { bank: "E-Wallet - GCash", accountName: "Pia Klariz Padilla", accountNumber: "0919 077 9404", qr: "/qr/gcash.jpg" },
     ],
   },
 

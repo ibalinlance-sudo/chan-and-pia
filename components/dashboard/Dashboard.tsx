@@ -262,10 +262,12 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl 
               <Card title="Attire by group">
                 <ObjectList label="Groups" items={c.dressCode.groups as Wedding["dressCode"]["groups"][number][]}
                   onChange={(v) => up((d) => { d.dressCode.groups = v; })}
-                  make={() => ({ title: "", gentlemen: "", ladies: "", colors: [], note: "" })} titleOf={(it) => it.title}
+                  make={() => ({ title: "", gentlemen: "", ladies: "", colors: [], gentlemenImage: "", ladiesImage: "", note: "" })} titleOf={(it) => it.title}
                   fields={[
                     { key: "title", label: "Group", wide: true }, { key: "gentlemen", label: "Gentlemen" }, { key: "ladies", label: "Ladies" },
-                    { key: "colors", label: "Palette", type: "colors" }, { key: "note", label: "Note (optional)", wide: true },
+                    { key: "colors", label: "Palette", type: "colors" },
+                    { key: "gentlemenImage", label: "Gentlemen photo (optional)", type: "photo" }, { key: "ladiesImage", label: "Ladies photo (optional)", type: "photo" },
+                    { key: "note", label: "Note (optional)", wide: true },
                   ]} />
               </Card>
             </Section>

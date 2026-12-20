@@ -46,6 +46,12 @@ export default function DressCode() {
                           <div><h4>Gentlemen</h4><p>{g.gentlemen}</p></div>
                           <div><h4>Ladies</h4><p>{g.ladies}</p></div>
                         </div>
+                        {(g.gentlemenImage || g.ladiesImage) && (
+                          <div className="attire-photos">
+                            {g.gentlemenImage && <figure><img src={g.gentlemenImage} alt={`${g.title} — gentlemen attire inspiration`} loading="lazy" /><figcaption>Gentlemen</figcaption></figure>}
+                            {g.ladiesImage && <figure><img src={g.ladiesImage} alt={`${g.title} — ladies attire inspiration`} loading="lazy" /><figcaption>Ladies</figcaption></figure>}
+                          </div>
+                        )}
                         <div className="swatches">
                           <small>Palette</small>
                           {g.colors.map((c) => <span key={c} className="swatch" style={{ background: c }} title={c} />)}

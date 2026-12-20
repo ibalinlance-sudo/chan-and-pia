@@ -4,7 +4,7 @@ import { Section } from "./fields";
 import { slugify } from "@/lib/wedding";
 import Seating from "./Seating";
 
-type Row = { row?: number; submittedAt: string; name: string; attending: string; guests: number; message: string; guestLink: string };
+type Row = { row?: number; submittedAt: string; name: string; attending: string; guests: number; companions?: string; message: string; guestLink: string };
 
 const REFRESH_MS = 60_000;
 const yesNo = (v: string) => { const t = String(v || "").trim().toLowerCase(); return /^(y|yes|attending|accept)/.test(t) ? "yes" : /^(n|no|not|decline)/.test(t) ? "no" : t; };
@@ -52,8 +52,8 @@ export default function Rsvps({ connected, hidden = [], onToggleHidden, tables =
 
   const csv = () => {
     const q = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const lines = [["Submitted", "Name", "Attending", "Guests", "Table", "Message", "Personal link"].map(q).join(",")]
-      .concat((rows ?? []).map((r) => [r.submittedAt, r.name, r.attending, r.guests, tableOf(r), r.message, r.guestLink].map(q).join(",")));
+    const lines = [["Submitted", "Name", "Attending", "Guests", "Companions", "Table", "Message", "Personal link"].map(q).join(",")]
+      .concat((rows ?? []).map((r) => [r.submittedAt, r.name, r.attending, r.guests, r.companions, tableOf(r), r.message, r.guestLink].map(q).join(",")));
     const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
     Object.assign(document.createElement("a"), { href: url, download: "rsvps.csv" }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -89,7 +89,7 @@ export default function Rsvps({ connected, hidden = [], onToggleHidden, tables =
                 <tbody>
                   {shown.map((r, i) => (
                     <tr key={`${r.row}-${i}`}>
-                      <td className="db-td-name">{r.name || <em>(no name)</em>}<small>{[r.guestLink && `personal invite · ${r.guestLink}`, r.row && `sheet row ${r.row}`].filter(Boolean).join(" · ")}</small></td>
+                      <td className="db-td-name">{r.name || <em>(no name)</em>}<small>{[r.attending === "yes" && r.companions && `with ${r.companions}`, r.guestLink && `personal invite · ${r.guestLink}`, r.row && `sheet row ${r.row}`].filter(Boolean).join(" · ")}</small></td>
                       <td className="db-td-reply"><span className={`db-pill db-pill-${r.attending === "yes" || r.attending === "no" ? r.attending : "pending"}`}>{r.attending === "yes" ? "Attending" : r.attending === "no" ? "Declined" : r.attending || "No reply"}</span></td>
                       <td className="db-td-guests" data-label="Guests">{r.attending === "yes" ? r.guests : "–"}</td>
                       <td className="db-td-table" data-label="Table">
