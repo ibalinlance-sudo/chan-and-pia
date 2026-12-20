@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useWedding } from "./WeddingProvider";
-import { IconCopy } from "./Icons";
+import { IconCheck, IconCopy } from "./Icons";
 import { useToast, copyText } from "./useToast";
 
 // Bold every occurrence of the couple's names (case-insensitive) inside the hashtag.
@@ -17,6 +17,15 @@ export default function Gallery() {
   const wedding = useWedding();
   const srcs = wedding.photos.gallery;
   const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
+  const copyTag = async () => {
+    if (!(await copyText(wedding.hashtag))) { toast.show("Couldn’t copy — press and hold the hashtag to copy it"); return; }
+    setCopied(true);
+    clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(false), 2000);
+  };
   const go = useCallback((d: number) => setIdx((i) => (i === null ? i : (i + d + srcs.length) % srcs.length)), [srcs.length]);
 
   useEffect(() => {
@@ -42,9 +51,9 @@ export default function Gallery() {
         {wedding.hashtag && (
           <div className="gal-tag reveal">
             <p className="gal-tag-hint">Share your photos with our hashtag</p>
-            <p className="gal-tag-name">{boldNames(wedding.hashtag, [wedding.groom, wedding.bride])}</p>
-            <button className="btn btn-outline btn-sm" onClick={async () => (await copyText(wedding.hashtag)) && toast.show("Hashtag copied")}>
-              <IconCopy /> Copy hashtag
+            <p className="gal-tag-name" onClick={copyTag} title="Tap to copy">{boldNames(wedding.hashtag, [wedding.groom, wedding.bride])}</p>
+            <button className={`btn btn-outline btn-sm gal-tag-copy${copied ? " is-copied" : ""}`} onClick={copyTag} aria-live="polite">
+              {copied ? <><IconCheck width={14} height={14} /> Copied</> : <><IconCopy width={14} height={14} /> Copy</>}
             </button>
           </div>
         )}

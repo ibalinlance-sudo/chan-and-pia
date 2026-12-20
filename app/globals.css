@@ -827,7 +827,11 @@ h1, h2, h3, h4, p { margin: 0; }
   padding: 0 .3em; overflow-wrap: anywhere;
 }
 .gal-tag-name strong { font-weight: 800; }
-.gal-tag .btn { margin-top: 4px; }
+.gal-tag-name { cursor: pointer; -webkit-user-select: all; user-select: all; -webkit-tap-highlight-color: transparent; }
+.gal-tag .btn { margin-top: 2px; }
+.gal-tag-copy { gap: 6px; padding: 6px 14px; min-height: 32px; font-size: .8rem; font-style: normal; letter-spacing: .08em; color: var(--brown); border-color: rgba(81, 29, 41, .25); transition: color .2s, border-color .2s; }
+.gal-tag-copy:hover { background: transparent; color: var(--brown); border-color: var(--brown); }
+.gal-tag-copy.is-copied { border-color: var(--brown); }
 .gallery-grid { columns: 2; column-gap: 12px; }
 @media (min-width: 760px) { .gallery-grid { columns: 3; column-gap: 16px; } }
 .g-item { break-inside: avoid; margin-bottom: 12px; overflow: hidden; border: 0; padding: 0; background: none; width: 100%; display: block; }
